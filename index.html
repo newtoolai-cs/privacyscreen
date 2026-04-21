@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Screen — iPhone Settings</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: #1a1a1a;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* iPhone-sized frame, NO device mockup */
+  .device {
+    width: 390px;
+    height: 844px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 44px;
+    background: #f2f2f7;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    user-select: none;
+  }
+
+  @media (max-height: 860px), (max-width: 410px) {
+    .device {
+      transform: scale(min(calc(100vh / 880), calc(100vw / 410)));
+      transform-origin: center;
+    }
+  }
+
+  /* Status bar */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px 6px;
+    color: #000;
+    font-size: 15px;
+    font-weight: 600;
+    z-index: 10;
+    position: relative;
+  }
+  .status-icons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .status-icons svg { width: 16px; height: 16px; }
+  .battery {
+    width: 26px;
+    height: 12px;
+    border: 1.2px solid rgba(0,0,0,0.4);
+    border-radius: 3px;
+    position: relative;
+    padding: 1.5px;
+  }
+  .battery::after {
+    content: "";
+    position: absolute;
+    right: -3px; top: 3px;
+    width: 2px; height: 4px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 0 1px 1px 0;
+  }
+  .battery-fill {
+    background: #ffcc00;
+    height: 100%;
+    width: 100%;
+    border-radius: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000;
+    font-size: 7px;
+    font-weight: 700;
+  }
+
+  /* Screens */
+  .screen {
+    position: absolute;
+    inset: 0;
+    background: #f2f2f7;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+    overflow: hidden;
+  }
+
+  .screen.slide-out { transform: translateX(-30%); }
+  .screen.slide-in-right { transform: translateX(100%); }
+  .screen.active { transform: translateX(0); }
+
+  /* Navigation header */
+  .nav-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 16px 10px;
+    position: relative;
+    background: #f2f2f7;
+  }
+
+  .back-btn {
+    background: none;
+    border: none;
+    color: #007aff;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 6px 4px;
+  }
+  .back-btn svg { width: 12px; height: 20px; }
+
+  .nav-title {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 17px;
+    font-weight: 600;
+    color: #000;
+  }
+
+  .nav-spacer { width: 80px; }
+
+  /* Large title (iOS style) */
+  .large-title {
+    display: none;
+  }
+
+  /* Scrollable content */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 0 30px;
+  }
+  .content::-webkit-scrollbar { display: none; }
+
+  /* Settings group */
+  .group {
+    margin: 0 16px 24px;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    min-height: 44px;
+    cursor: default;
+    position: relative;
+  }
+  .row:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 16px; right: 0; bottom: 0;
+    height: 0.5px;
+    background: rgba(60,60,67,0.18);
+  }
+  .row.tappable { cursor: pointer; }
+  .row.tappable:active { background: rgba(0,0,0,0.05); }
+
+  .row-label {
+    font-size: 17px;
+    color: #000;
+    font-weight: 400;
+  }
+
+  .row-value {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: rgba(60,60,67,0.6);
+    font-size: 17px;
+  }
+
+  .chevron {
+    width: 7px;
+    height: 12px;
+    color: rgba(60,60,67,0.3);
+  }
+
+  /* iOS switch */
+  .switch {
+    position: relative;
+    width: 51px;
+    height: 31px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider-tog {
+    position: absolute;
+    inset: 0;
+    background: #e9e9ea;
+    border-radius: 31px;
+    cursor: pointer;
+    transition: background 0.25s;
+  }
+  .slider-tog::before {
+    content: "";
+    position: absolute;
+    height: 27px;
+    width: 27px;
+    left: 2px;
+    top: 2px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.25s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  input:checked + .slider-tog { background: #34c759; }
+  input:checked + .slider-tog::before { transform: translateX(20px); }
+
+  /* Brightness slider row */
+  .brightness-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .brightness-row .sun-small, .brightness-row .sun-large {
+    color: rgba(60,60,67,0.5);
+    flex-shrink: 0;
+  }
+  .brightness-row .sun-small svg { width: 14px; height: 14px; }
+  .brightness-row .sun-large svg { width: 18px; height: 18px; }
+  .brightness-track {
+    flex: 1;
+    height: 6px;
+    background: #e9e9ea;
+    border-radius: 3px;
+    position: relative;
+  }
+  .brightness-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 60%;
+    background: #007aff;
+    border-radius: 3px;
+  }
+  .brightness-thumb {
+    position: absolute;
+    top: 50%;
+    left: 60%;
+    transform: translate(-50%, -50%);
+    width: 24px;
+    height: 24px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+
+  /* Footer text under group */
+  .footer-text {
+    padding: 6px 20px 0;
+    font-size: 13px;
+    color: rgba(60,60,67,0.6);
+    line-height: 1.35;
+    margin-top: -16px;
+    margin-bottom: 24px;
+  }
+
+  /* =============== PRIVACY SCREEN PAGE =============== */
+  .privacy-content {
+    padding: 0 20px 30px;
+    text-align: center;
+  }
+
+  .phone-preview {
+    margin: 12px auto 22px;
+    width: 220px;
+    height: 430px;
+    background: #000;
+    border-radius: 36px;
+    padding: 6px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    position: relative;
+  }
+
+  .preview-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 30px;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(155deg,
+      #3ad67a 0%,
+      #7ed957 25%,
+      #d9e15b 50%,
+      #f0b042 75%,
+      #e8603d 100%);
+    transition: filter 0.6s ease, background 0.6s ease;
+    cursor: pointer;
+  }
+
+  .preview-screen.blacked {
+    background: #000 !important;
+    filter: brightness(0);
+  }
+
+  .preview-notch {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 72px;
+    height: 22px;
+    background: #000;
+    border-radius: 12px;
+    z-index: 2;
+  }
+
+  .preview-time {
+    position: absolute;
+    bottom: 80px;
+    left: 0; right: 0;
+    text-align: center;
+    color: #fff;
+    font-size: 54px;
+    font-weight: 300;
+    letter-spacing: -1px;
+    line-height: 1;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    transition: opacity 0.5s ease;
+  }
+
+  .preview-date {
+    position: absolute;
+    bottom: 60px;
+    left: 0; right: 0;
+    text-align: center;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0.95;
+    transition: opacity 0.5s ease;
+  }
+
+  .preview-screen.blacked .preview-time,
+  .preview-screen.blacked .preview-date { opacity: 0; }
+
+  .ps-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .ps-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #000;
+  }
+  .beta-badge {
+    background: #1c1c1e;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+    letter-spacing: 0.5px;
+  }
+
+  .ps-description {
+    font-size: 15px;
+    color: #3a3a3c;
+    line-height: 1.4;
+    margin-bottom: 22px;
+    padding: 0 8px;
+  }
+
+  /* Demo activation button */
+  .demo-btn {
+    background: #007aff;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 600;
+    padding: 14px 0;
+    width: 100%;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    box-shadow: 0 4px 14px rgba(0,122,255,0.3);
+  }
+  .demo-btn:active { transform: scale(0.98); background: #0062cc; }
+  .demo-btn.active { background: #34c759; box-shadow: 0 4px 14px rgba(52,199,89,0.3); }
+
+  .demo-hint {
+    font-size: 13px;
+    color: rgba(60,60,67,0.6);
+    margin-top: 12px;
+    min-height: 16px;
+    transition: color 0.3s;
+  }
+
+  /* Home indicator */
+  .home-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .home-indicator span {
+    width: 120px;
+    height: 4px;
+    background: #000;
+    border-radius: 3px;
+    opacity: 0.3;
+  }
+</style>
+</head>
+<body>
+
+<div class="device">
+
+  <!-- ========== SCREEN 1: Display & Brightness ========== -->
+  <div class="screen active" id="settingsScreen">
+    <div class="status-bar">
+      <span>06:48</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="0.5"/><rect x="5" y="5" width="3" height="7" rx="0.5"/><rect x="10" y="2" width="3" height="10" rx="0.5"/><rect x="15" y="0" width="3" height="12" rx="0.5"/></svg>
+        <svg viewBox="0 0 16 12" fill="currentColor"><path d="M8 10.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zM4.2 7.2a5.4 5.4 0 017.6 0 .8.8 0 001.15-1.15 7 7 0 00-9.9 0A.8.8 0 004.2 7.2zM1.1 4.15a9.8 9.8 0 0113.8 0 .8.8 0 001.15-1.15 11.4 11.4 0 00-16.1 0A.8.8 0 001.1 4.15z"/></svg>
+        <div class="battery"><div class="battery-fill">68</div></div>
+      </div>
+    </div>
+
+    <div class="nav-header">
+      <button class="back-btn">
+        <svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="10 2 2 10 10 18"/></svg>
+        Settings
+      </button>
+      <div class="nav-title">Display & Brightness</div>
+      <div class="nav-spacer"></div>
+    </div>
+
+    <h1 class="large-title">Display & Brightness</h1>
+
+    <div class="content">
+      <!-- Text Size / Bold Text group -->
+      <div class="group">
+        <div class="row tappable">
+          <span class="row-label">Text Size</span>
+          <div class="row-value">
+            <svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="1 1 6 6 1 11"/></svg>
+          </div>
+        </div>
+        <div class="row">
+          <span class="row-label">Bold Text</span>
+          <label class="switch">
+            <input type="checkbox">
+            <span class="slider-tog"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Brightness + True Tone group -->
+      <div class="group">
+        <div class="brightness-row">
+          <span class="sun-small">
+            <svg viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="3"/><g stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><line x1="10" y1="2" x2="10" y2="4"/><line x1="10" y1="16" x2="10" y2="18"/><line x1="2" y1="10" x2="4" y2="10"/><line x1="16" y1="10" x2="18" y2="10"/><line x1="4.3" y1="4.3" x2="5.7" y2="5.7"/><line x1="14.3" y1="14.3" x2="15.7" y2="15.7"/><line x1="4.3" y1="15.7" x2="5.7" y2="14.3"/><line x1="14.3" y1="5.7" x2="15.7" y2="4.3"/></g></svg>
+          </span>
+          <div class="brightness-track">
+            <div class="brightness-fill"></div>
+            <div class="brightness-thumb"></div>
+          </div>
+          <span class="sun-large">
+            <svg viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="4"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="10" y1="1" x2="10" y2="3.5"/><line x1="10" y1="16.5" x2="10" y2="19"/><line x1="1" y1="10" x2="3.5" y2="10"/><line x1="16.5" y1="10" x2="19" y2="10"/><line x1="3.7" y1="3.7" x2="5.5" y2="5.5"/><line x1="14.5" y1="14.5" x2="16.3" y2="16.3"/><line x1="3.7" y1="16.3" x2="5.5" y2="14.5"/><line x1="14.5" y1="5.5" x2="16.3" y2="3.7"/></g></svg>
+          </span>
+        </div>
+        <div class="row">
+          <span class="row-label">True Tone</span>
+          <label class="switch">
+            <input type="checkbox" checked>
+            <span class="slider-tog"></span>
+          </label>
+        </div>
+      </div>
+      <p class="footer-text">Automatically adapt display based on ambient lighting conditions to make colours appear consistent in different environments.</p>
+
+      <!-- Night Shift / Privacy Screen group -->
+      <div class="group">
+        <div class="row tappable">
+          <span class="row-label">Night Shift</span>
+          <div class="row-value">
+            Off
+            <svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="1 1 6 6 1 11"/></svg>
+          </div>
+        </div>
+        <div class="row tappable" id="privacyScreenRow">
+          <span class="row-label">Privacy Screen</span>
+          <div class="row-value">
+            <svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="1 1 6 6 1 11"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-Lock / Raise to Wake group -->
+      <div class="group">
+        <div class="row tappable">
+          <span class="row-label">Auto-Lock</span>
+          <div class="row-value">
+            30 Seconds
+            <svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="1 1 6 6 1 11"/></svg>
+          </div>
+        </div>
+        <div class="row">
+          <span class="row-label">Raise to Wake</span>
+          <label class="switch">
+            <input type="checkbox" checked>
+            <span class="slider-tog"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-indicator"><span></span></div>
+  </div>
+
+  <!-- ========== SCREEN 2: Privacy Screen ========== -->
+  <div class="screen slide-in-right" id="privacyScreen">
+    <div class="status-bar">
+      <span>06:48</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="0.5"/><rect x="5" y="5" width="3" height="7" rx="0.5"/><rect x="10" y="2" width="3" height="10" rx="0.5"/><rect x="15" y="0" width="3" height="12" rx="0.5"/></svg>
+        <svg viewBox="0 0 16 12" fill="currentColor"><path d="M8 10.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zM4.2 7.2a5.4 5.4 0 017.6 0 .8.8 0 001.15-1.15 7 7 0 00-9.9 0A.8.8 0 004.2 7.2zM1.1 4.15a9.8 9.8 0 0113.8 0 .8.8 0 001.15-1.15 11.4 11.4 0 00-16.1 0A.8.8 0 001.1 4.15z"/></svg>
+        <div class="battery"><div class="battery-fill">68</div></div>
+      </div>
+    </div>
+
+    <div class="nav-header">
+      <button class="back-btn" id="backBtn">
+        <svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="10 2 2 10 10 18"/></svg>
+        Display
+      </button>
+      <div class="nav-title">Privacy Screen</div>
+      <div class="nav-spacer"></div>
+    </div>
+
+    <div class="content">
+      <div class="privacy-content">
+        <!-- Mini iPhone preview -->
+        <div class="phone-preview">
+          <div class="preview-notch"></div>
+          <div class="preview-screen" id="previewScreen">
+            <div class="preview-time">9:41</div>
+            <div class="preview-date">Tuesday, March 30</div>
+          </div>
+        </div>
+
+        <div class="ps-title-row">
+          <span class="ps-title">Privacy Screen</span>
+          <span class="beta-badge">BETA</span>
+        </div>
+        <p class="ps-description">
+          Helps keep your screen private by limiting the side visibility. Content is clear from the front and your personal information is protected in public.
+        </p>
+
+        <button class="demo-btn" id="demoBtn">Try Demo</button>
+        <p class="demo-hint" id="demoHint">Tap to see how Privacy Screen works</p>
+      </div>
+    </div>
+
+    <div class="home-indicator"><span></span></div>
+  </div>
+
+</div>
+
+<script>
+  const settingsScreen = document.getElementById('settingsScreen');
+  const privacyScreen = document.getElementById('privacyScreen');
+  const privacyRow = document.getElementById('privacyScreenRow');
+  const backBtn = document.getElementById('backBtn');
+  const previewScreen = document.getElementById('previewScreen');
+  const demoBtn = document.getElementById('demoBtn');
+  const demoHint = document.getElementById('demoHint');
+
+  // Navigate to Privacy Screen page
+  privacyRow.addEventListener('click', () => {
+    settingsScreen.classList.remove('active');
+    settingsScreen.classList.add('slide-out');
+    privacyScreen.classList.remove('slide-in-right');
+    privacyScreen.classList.add('active');
+  });
+
+  // Back to Settings
+  backBtn.addEventListener('click', () => {
+    privacyScreen.classList.remove('active');
+    privacyScreen.classList.add('slide-in-right');
+    settingsScreen.classList.remove('slide-out');
+    settingsScreen.classList.add('active');
+    // Reset demo state
+    previewScreen.classList.remove('blacked');
+    demoBtn.classList.remove('active');
+    demoBtn.textContent = 'Try Demo';
+    demoHint.textContent = 'Tap to see how Privacy Screen works';
+    demoHint.style.color = '';
+  });
+
+  // Demo: blacken the preview
+  let isDemo = false;
+  demoBtn.addEventListener('click', () => {
+    isDemo = !isDemo;
+    if (isDemo) {
+      previewScreen.classList.add('blacked');
+      demoBtn.classList.add('active');
+      demoBtn.textContent = 'Stop Demo';
+      demoHint.textContent = 'Screen is now private — side view is blocked';
+      demoHint.style.color = '#34c759';
+    } else {
+      previewScreen.classList.remove('blacked');
+      demoBtn.classList.remove('active');
+      demoBtn.textContent = 'Try Demo';
+      demoHint.textContent = 'Tap to see how Privacy Screen works';
+      demoHint.style.color = '';
+    }
+  });
+
+  // Also let tapping the preview toggle the demo
+  previewScreen.addEventListener('click', () => demoBtn.click());
+</script>
+</body>
+</html>
